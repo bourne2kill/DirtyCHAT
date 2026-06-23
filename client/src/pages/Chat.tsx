@@ -171,8 +171,15 @@ export default function Chat() {
         {/* Quick Actions */}
         <div className="p-4 border-b border-border space-y-2">
           <button
+            onClick={() => navigate("/documents")}
+            className="flex items-center gap-2 p-2 text-sm hover:bg-muted transition-colors w-full rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <FileText className="w-4 h-4" />
+            <span>Documents</span>
+          </button>
+          <button
             onClick={() => navigate("/settings")}
-            className="flex items-center gap-2 p-2 text-sm hover:bg-muted transition-colors w-full"
+            className="flex items-center gap-2 p-2 text-sm hover:bg-muted transition-colors w-full rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <SettingsIcon className="w-4 h-4" />
             <span>Settings</span>

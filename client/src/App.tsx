@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Chat from "./pages/Chat";
 import Settings from "./pages/Settings";
 import Analytics from "./pages/Analytics";
+import Documents from "./pages/Documents";
 import { useAuth } from "./_core/hooks/useAuth";
 import { getLoginUrl } from "./const";
 import { Loader2 } from "lucide-react";
@@ -41,6 +42,7 @@ function Router() {
       <Route path={"/"} component={Chat} />
       <Route path={"/settings"} component={Settings} />
       <Route path={"/analytics"} component={Analytics} />
+      <Route path={"/documents"} component={Documents} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>

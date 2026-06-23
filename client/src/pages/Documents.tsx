@@ -3,8 +3,14 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Upload, Trash2, Download, FileText } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Loader2, Upload, Trash2, Download, FileText, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { useLocation } from "wouter";
 
 interface Document {
   id: number;
@@ -23,6 +29,7 @@ interface Document {
 
 export default function Documents() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -95,12 +102,22 @@ export default function Documents() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="border-b border-border bg-card">
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">Documents</h1>
-          <p className="text-lg text-muted-foreground">
-            Upload and manage documents for retrieval-augmented generation
-          </p>
+      <div className="border-b border-border bg-card sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate("/")}
+            aria-label="Go back to chat"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">Documents</h1>
+            <p className="text-sm text-muted-foreground">
+              Upload and manage documents for retrieval-augmented generation
+            </p>
+          </div>
         </div>
       </div>
 
@@ -195,22 +212,39 @@ export default function Documents() {
                     </div>
 
                     <div className="flex gap-2 ml-4">
-                      <a
-                        href={doc.s3Url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 border border-border hover:bg-muted transition-colors"
-                        title="Download"
-                      >
-                        <Download className="w-4 h-4 text-foreground" />
-                      </a>
-                      <button
-                        onClick={() => handleDelete(doc.id)}
-                        className="p-2 border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            asChild
+                          >
+                            <a
+                              href={doc.s3Url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label="Download document"
+                            >
+                              <Download className="w-4 h-4 text-foreground" />
+                            </a>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Download document</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => handleDelete(doc.id)}
+                            className="hover:bg-destructive hover:text-destructive-foreground"
+                            aria-label="Delete document"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete document</TooltipContent>
+                      </Tooltip>
                     </div>
                   </div>
                 </div>

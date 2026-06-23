@@ -67,7 +67,7 @@ export default function Analytics() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setLocation("/chat")}
+              onClick={() => setLocation("/")}
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
