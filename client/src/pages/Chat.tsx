@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -237,37 +238,65 @@ export default function Chat() {
             .map((conv) => (
               <div
                 key={conv.id}
-                className={`p-3 cursor-pointer border border-border hover:bg-muted transition-colors ${
-                  currentConversation?.id === conv.id ? "bg-muted" : ""
-                }`}
+                role="button"
+                tabIndex={0}
+                className={cn(
+                  "p-3 border border-border transition-colors group relative focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset outline-none",
+                  currentConversation?.id === conv.id ? "bg-muted" : "hover:bg-muted/50"
+                )}
                 onClick={() => {
                   setCurrentConversation(conv);
                   setMessages([]);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setCurrentConversation(conv);
+                    setMessages([]);
+                  }
+                }}
               >
-                <p className="text-sm font-semibold text-foreground truncate">{conv.title}</p>
+                <p className="text-sm font-semibold text-foreground truncate pr-12">{conv.title}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {new Date(conv.updatedAt).toLocaleDateString()}
                 </p>
-                <div className="flex gap-2 mt-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleArchiveConversation(conv.id);
-                    }}
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <Archive className="w-3 h-3" />
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteConversation(conv.id);
-                    }}
-                    className="text-xs text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-within:opacity-100 transition-opacity">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="h-7 w-7 focus-visible:ring-inset"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleArchiveConversation(conv.id);
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        aria-label="Archive conversation"
+                      >
+                        <Archive className="w-3.5 h-3.5 text-muted-foreground" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Archive</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="h-7 w-7 hover:text-destructive focus-visible:ring-inset"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteConversation(conv.id);
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        aria-label="Delete conversation"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Delete</TooltipContent>
+                  </Tooltip>
                 </div>
               </div>
             ))}
