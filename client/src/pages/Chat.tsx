@@ -177,6 +177,13 @@ export default function Chat() {
             <SettingsIcon className="w-4 h-4" />
             <span>Settings</span>
           </button>
+          <button
+            onClick={() => navigate("/documents")}
+            className="flex items-center gap-2 p-2 text-sm hover:bg-muted transition-colors w-full"
+          >
+            <FileText className="w-4 h-4" />
+            <span>Documents</span>
+          </button>
         </div>
 
         {/* New Conversation */}

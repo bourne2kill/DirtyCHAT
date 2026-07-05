@@ -1,10 +1,27 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Upload, Trash2, Download, FileText } from "lucide-react";
+import { Loader2, Upload, Trash2, Download, FileText, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
+import { useLocation } from "wouter";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface Document {
   id: number;
@@ -23,6 +40,7 @@ interface Document {
 
 export default function Documents() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -36,9 +54,11 @@ export default function Documents() {
   const deleteMutation = trpc.documents.deleteDocument.useMutation();
 
   // Update documents list when data changes
-  if (documentsList && documents.length === 0) {
-    setDocuments(documentsList);
-  }
+  useEffect(() => {
+    if (documentsList) {
+      setDocuments(documentsList);
+    }
+  }, [documentsList]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -97,8 +117,18 @@ export default function Documents() {
       {/* Header */}
       <div className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-6 py-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">Documents</h1>
-          <p className="text-lg text-muted-foreground">
+          <div className="flex items-center gap-4 mb-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/")}
+              aria-label="Back to chat"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <h1 className="text-4xl font-bold text-foreground">Documents</h1>
+          </div>
+          <p className="text-lg text-muted-foreground ml-14">
             Upload and manage documents for retrieval-augmented generation
           </p>
         </div>
@@ -195,22 +225,53 @@ export default function Documents() {
                     </div>
 
                     <div className="flex gap-2 ml-4">
-                      <a
-                        href={doc.s3Url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 border border-border hover:bg-muted transition-colors"
-                        title="Download"
-                      >
-                        <Download className="w-4 h-4 text-foreground" />
-                      </a>
-                      <button
-                        onClick={() => handleDelete(doc.id)}
-                        className="p-2 border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <a
+                            href={doc.s3Url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 border border-border hover:bg-muted transition-colors"
+                            aria-label="Download document"
+                          >
+                            <Download className="w-4 h-4 text-foreground" />
+                          </a>
+                        </TooltipTrigger>
+                        <TooltipContent>Download document</TooltipContent>
+                      </Tooltip>
+
+                      <AlertDialog>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <AlertDialogTrigger asChild>
+                              <button
+                                className="p-2 border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                                aria-label="Delete document"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </AlertDialogTrigger>
+                          </TooltipTrigger>
+                          <TooltipContent>Delete document</TooltipContent>
+                        </Tooltip>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Document</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete "{doc.title}"? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(doc.id)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 </div>
