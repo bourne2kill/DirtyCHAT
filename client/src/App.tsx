@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Chat from "./pages/Chat";
 import Settings from "./pages/Settings";
 import Analytics from "./pages/Analytics";
+import Documents from "./pages/Documents";
 import { useAuth } from "./_core/hooks/useAuth";
 import { getLoginUrl } from "./const";
 import { Loader2 } from "lucide-react";
@@ -27,8 +28,13 @@ function Router() {
       <div className="flex items-center justify-center h-screen bg-background">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-foreground mb-4">DirtyChat</h1>
-          <p className="text-lg text-muted-foreground mb-8">Multi-Model AI Chat Application</p>
-          <a href={getLoginUrl()} className="inline-block bg-accent text-accent-foreground px-8 py-3 font-semibold hover:opacity-90">
+          <p className="text-lg text-muted-foreground mb-8">
+            Multi-Model AI Chat Application
+          </p>
+          <a
+            href={getLoginUrl()}
+            className="inline-block bg-accent text-accent-foreground px-8 py-3 font-semibold hover:opacity-90"
+          >
             Sign In
           </a>
         </div>
@@ -41,6 +47,7 @@ function Router() {
       <Route path={"/"} component={Chat} />
       <Route path={"/settings"} component={Settings} />
       <Route path={"/analytics"} component={Analytics} />
+      <Route path={"/documents"} component={Documents} />
       <Route path={"/404"} component={NotFound} />
       <Route component={NotFound} />
     </Switch>
