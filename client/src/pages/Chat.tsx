@@ -3,13 +3,30 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Loader2, Send, Plus, Trash2, Archive, FileText, LogOut, Settings as SettingsIcon, Image as ImageIcon, BarChart3 } from "lucide-react";
+import {
+  Loader2,
+  Send,
+  Plus,
+  Trash2,
+  Archive,
+  FileText,
+  LogOut,
+  Settings as SettingsIcon,
+  Image as ImageIcon,
+  BarChart3,
+} from "lucide-react";
 import { Streamdown } from "streamdown";
 import { useLocation } from "wouter";
 import VoiceInput from "@/components/VoiceInput";
@@ -18,6 +35,8 @@ import { ExportDialog } from "@/components/ExportDialog";
 import { ProviderSelector } from "@/components/ProviderSelector";
 import { ProviderConfigDialog } from "@/components/ProviderConfigDialog";
 import { LocalModelManager } from "@/components/LocalModelManager";
+import { NotificationCenter } from "@/components/NotificationCenter";
+import { useNotifications } from "@/contexts/NotificationContext";
 
 interface Conversation {
   id: number;
@@ -40,8 +59,10 @@ interface Message {
 export default function Chat() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
+  const { addNotification } = useNotifications();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
+  const [currentConversation, setCurrentConversation] =
+    useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [selectedSystemPrompt, setSelectedSystemPrompt] = useState<string>("");
@@ -80,7 +101,9 @@ export default function Chat() {
       const result = await createConvMutation.mutateAsync({
         title: `Conversation - ${new Date().toLocaleDateString()}`,
         modelId: parseInt(selectedModel),
-        systemPromptId: selectedSystemPrompt ? parseInt(selectedSystemPrompt) : undefined,
+        systemPromptId: selectedSystemPrompt
+          ? parseInt(selectedSystemPrompt)
+          : undefined,
       });
 
       // Refresh conversations list
@@ -103,7 +126,7 @@ export default function Chat() {
       });
 
       // Add messages to the list
-      setMessages((prev) => [
+      setMessages(prev => [
         ...prev,
         {
           id: Date.now(),
@@ -130,147 +153,187 @@ export default function Chat() {
   };
 
   const handleDeleteConversation = async (convId: number) => {
+    const title = conversations.find(c => c.id === convId)?.title || "Chat";
     try {
       await deleteConvMutation.mutateAsync({ conversationId: convId });
-      setConversations((prev) => prev.filter((c) => c.id !== convId));
+      setConversations(prev => prev.filter(c => c.id !== convId));
       if (currentConversation?.id === convId) {
         setCurrentConversation(null);
         setMessages([]);
       }
-    } catch (error) {
+      addNotification({
+        type: "success",
+        title: "Conversation Deleted",
+        message: `Successfully deleted conversation "${title}"`,
+      });
+    } catch (error: any) {
       console.error("Failed to delete conversation:", error);
+      addNotification({
+        type: "error",
+        title: "Deletion Failed",
+        message: `Failed to delete conversation "${title}": ${error.message || "Unknown error"}`,
+      });
     }
   };
 
   const handleArchiveConversation = async (convId: number) => {
+    const title = conversations.find(c => c.id === convId)?.title || "Chat";
     try {
       await archiveConvMutation.mutateAsync({ conversationId: convId });
-      setConversations((prev) =>
-        prev.map((c) => (c.id === convId ? { ...c, isArchived: true } : c))
+      setConversations(prev =>
+        prev.map(c => (c.id === convId ? { ...c, isArchived: true } : c))
       );
-    } catch (error) {
+      addNotification({
+        type: "success",
+        title: "Conversation Archived",
+        message: `Successfully archived conversation "${title}"`,
+      });
+    } catch (error: any) {
       console.error("Failed to archive conversation:", error);
+      addNotification({
+        type: "error",
+        title: "Archival Failed",
+        message: `Failed to archive conversation "${title}": ${error.message || "Unknown error"}`,
+      });
     }
   };
 
   return (
     <div className="flex h-screen bg-background flex-col md:flex-row">
       {/* Sidebar */}
-      <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-border bg-card flex flex-col md:flex-col max-h-[40vh] md:max-h-screen overflow-y-auto md:overflow-y-auto">
-        <div className="p-6 border-b border-border">
-          <h1 className="text-2xl font-bold text-foreground">DirtyChat</h1>
-          <p className="text-sm text-muted-foreground mt-1">Multi-Model AI Chat</p>
+      <div className="w-full md:w-64 border-b md:border-b-0 md:border-r border-border bg-card flex flex-col max-h-[40vh] md:max-h-screen relative">
+        {/* Sidebar Header */}
+        <div className="p-6 border-b border-border shrink-0">
+          <div className="flex justify-between items-start">
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">DirtyChat</h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Multi-Model AI Chat
+              </p>
+            </div>
+            <NotificationCenter />
+          </div>
           {user && (
             <div className="mt-4 pt-4 border-t border-border text-xs">
-              <p className="font-semibold text-foreground truncate">{user.name}</p>
+              <p className="font-semibold text-foreground truncate">
+                {user.name}
+              </p>
               <p className="text-muted-foreground truncate">{user.email}</p>
             </div>
           )}
         </div>
 
-        {/* Quick Actions */}
-        <div className="p-4 border-b border-border space-y-2">
-          <button
-            onClick={() => navigate("/settings")}
-            className="flex items-center gap-2 p-2 text-sm hover:bg-muted transition-colors w-full"
-          >
-            <SettingsIcon className="w-4 h-4" />
-            <span>Settings</span>
-          </button>
-        </div>
+        {/* Sidebar Scrollable Body */}
+        <div className="flex-1 overflow-y-auto flex flex-col">
+          {/* Quick Actions */}
+          <div className="p-4 border-b border-border space-y-2">
+            <button
+              onClick={() => navigate("/settings")}
+              className="flex items-center gap-2 p-2 text-sm hover:bg-muted transition-colors w-full"
+            >
+              <SettingsIcon className="w-4 h-4" />
+              <span>Settings</span>
+            </button>
+          </div>
 
-        {/* New Conversation */}
-        <div className="p-6 border-b border-border space-y-4">
-          <ProviderSelector
-            selectedProvider={selectedProvider}
-            onProviderChange={setSelectedProvider}
-            onProviderConfigClick={() => setIsProviderConfigOpen(true)}
-          />
+          {/* New Conversation */}
+          <div className="p-6 border-b border-border space-y-4">
+            <ProviderSelector
+              selectedProvider={selectedProvider}
+              onProviderChange={setSelectedProvider}
+              onProviderConfigClick={() => setIsProviderConfigOpen(true)}
+            />
 
-          <Select value={selectedModel} onValueChange={setSelectedModel}>
-            <SelectTrigger>
-              <SelectValue placeholder="Select Model" />
-            </SelectTrigger>
-            <SelectContent>
-              {modelsList?.map((model: any) => (
-                <SelectItem key={model.id} value={model.id.toString()}>
-                  {model.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select value={selectedModel} onValueChange={setSelectedModel}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select Model" />
+              </SelectTrigger>
+              <SelectContent>
+                {modelsList?.map((model: any) => (
+                  <SelectItem key={model.id} value={model.id.toString()}>
+                    {model.displayName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Select value={selectedSystemPrompt} onValueChange={setSelectedSystemPrompt}>
-            <SelectTrigger>
-              <SelectValue placeholder="System Prompt (Optional)" />
-            </SelectTrigger>
-            <SelectContent>
-              {systemPromptsList?.map((prompt: any) => (
-                <SelectItem key={prompt.id} value={prompt.id.toString()}>
-                  {prompt.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={selectedSystemPrompt}
+              onValueChange={setSelectedSystemPrompt}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="System Prompt (Optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {systemPromptsList?.map((prompt: any) => (
+                  <SelectItem key={prompt.id} value={prompt.id.toString()}>
+                    {prompt.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <LocalModelManager
-            provider={selectedProvider}
-            onModelSelect={(modelPath) => {
-              console.log("Selected model:", modelPath);
-            }}
-          />
+            <LocalModelManager
+              provider={selectedProvider}
+              onModelSelect={modelPath => {
+                console.log("Selected model:", modelPath);
+              }}
+            />
 
-          <Button
-            onClick={handleCreateConversation}
-            className="w-full bg-accent text-accent-foreground hover:opacity-90"
-            disabled={!selectedModel}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            New Chat
-          </Button>
-        </div>
+            <Button
+              onClick={handleCreateConversation}
+              className="w-full bg-accent text-accent-foreground hover:opacity-90"
+              disabled={!selectedModel}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Chat
+            </Button>
+          </div>
 
-        {/* Conversations List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-          {conversations
-            .filter((c) => !c.isArchived)
-            .map((conv) => (
-              <div
-                key={conv.id}
-                className={`p-3 cursor-pointer border border-border hover:bg-muted transition-colors ${
-                  currentConversation?.id === conv.id ? "bg-muted" : ""
-                }`}
-                onClick={() => {
-                  setCurrentConversation(conv);
-                  setMessages([]);
-                }}
-              >
-                <p className="text-sm font-semibold text-foreground truncate">{conv.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {new Date(conv.updatedAt).toLocaleDateString()}
-                </p>
-                <div className="flex gap-2 mt-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleArchiveConversation(conv.id);
-                    }}
-                    className="text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    <Archive className="w-3 h-3" />
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteConversation(conv.id);
-                    }}
-                    className="text-xs text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+          {/* Conversations List */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-2">
+            {conversations
+              .filter(c => !c.isArchived)
+              .map(conv => (
+                <div
+                  key={conv.id}
+                  className={`p-3 cursor-pointer border border-border hover:bg-muted transition-colors ${
+                    currentConversation?.id === conv.id ? "bg-muted" : ""
+                  }`}
+                  onClick={() => {
+                    setCurrentConversation(conv);
+                    setMessages([]);
+                  }}
+                >
+                  <p className="text-sm font-semibold text-foreground truncate">
+                    {conv.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {new Date(conv.updatedAt).toLocaleDateString()}
+                  </p>
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        handleArchiveConversation(conv.id);
+                      }}
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <Archive className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={e => {
+                        e.stopPropagation();
+                        handleDeleteConversation(conv.id);
+                      }}
+                      className="text-xs text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+          </div>
         </div>
       </div>
 
@@ -281,9 +344,16 @@ export default function Chat() {
             {/* Chat Header */}
             <div className="border-b border-border p-6 bg-card flex items-center justify-between">
               <div>
-                <h2 className="text-2xl font-bold text-foreground">{currentConversation.title}</h2>
+                <h2 className="text-2xl font-bold text-foreground">
+                  {currentConversation.title}
+                </h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Model: {modelsList?.find((m: any) => m.id === currentConversation.modelId)?.displayName}
+                  Model:{" "}
+                  {
+                    modelsList?.find(
+                      (m: any) => m.id === currentConversation.modelId
+                    )?.displayName
+                  }
                 </p>
               </div>
               <div className="flex gap-2">
@@ -309,14 +379,16 @@ export default function Chat() {
                 <div className="h-full flex items-center justify-center">
                   <div className="text-center">
                     <div className="w-16 h-16 bg-accent mx-auto mb-4"></div>
-                    <p className="text-lg font-semibold text-foreground">Start a conversation</p>
+                    <p className="text-lg font-semibold text-foreground">
+                      Start a conversation
+                    </p>
                     <p className="text-sm text-muted-foreground mt-2">
                       Send your first message to begin
                     </p>
                   </div>
                 </div>
               ) : (
-                messages.map((msg) => (
+                messages.map(msg => (
                   <div
                     key={msg.id}
                     className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
@@ -345,8 +417,8 @@ export default function Chat() {
               <div className="flex gap-2 sm:gap-4">
                 <Input
                   value={messageInput}
-                  onChange={(e) => setMessageInput(e.target.value)}
-                  onKeyPress={(e) => {
+                  onChange={e => setMessageInput(e.target.value)}
+                  onKeyPress={e => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       handleSendMessage();
@@ -357,7 +429,9 @@ export default function Chat() {
                   className="flex-1"
                 />
                 <VoiceInput
-                  onTranscription={(text) => setMessageInput(messageInput + " " + text)}
+                  onTranscription={text =>
+                    setMessageInput(messageInput + " " + text)
+                  }
                   disabled={isLoading}
                 />
                 <Tooltip>
@@ -371,7 +445,11 @@ export default function Chat() {
                           });
                         }
                       }}
-                      disabled={isLoading || !messageInput.trim() || !currentConversation}
+                      disabled={
+                        isLoading ||
+                        !messageInput.trim() ||
+                        !currentConversation
+                      }
                       variant="outline"
                       size="icon"
                       aria-label="Generate image"
@@ -388,7 +466,9 @@ export default function Chat() {
                       disabled={isLoading || !messageInput.trim()}
                       className="bg-accent text-accent-foreground hover:opacity-90"
                       size="icon"
-                      aria-label={isLoading ? "Sending message" : "Send message"}
+                      aria-label={
+                        isLoading ? "Sending message" : "Send message"
+                      }
                     >
                       {isLoading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -408,12 +488,15 @@ export default function Chat() {
           <div className="flex-1 flex items-center justify-center">
             <div className="text-center">
               <div className="w-24 h-24 bg-accent mx-auto mb-6"></div>
-              <h2 className="text-3xl font-bold text-foreground mb-2">Welcome to DirtyChat</h2>
+              <h2 className="text-3xl font-bold text-foreground mb-2">
+                Welcome to DirtyChat
+              </h2>
               <p className="text-lg text-muted-foreground mb-6">
                 Select a model and create a new conversation to get started
               </p>
               <p className="text-sm text-muted-foreground">
-                Multi-model AI chat with support for OpenAI, Anthropic, Groq, and more
+                Multi-model AI chat with support for OpenAI, Anthropic, Groq,
+                and more
               </p>
             </div>
           </div>
@@ -423,7 +506,7 @@ export default function Chat() {
           onClose={() => setIsProviderConfigOpen(false)}
           provider={selectedProvider}
           providerName={selectedProvider || "Provider"}
-          onSave={(config) => {
+          onSave={config => {
             console.log("Provider config saved:", config);
           }}
         />

@@ -6,31 +6,40 @@ import { NotificationToast } from "./NotificationToast";
 
 export const NotificationCenter: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const { notifications, unreadCount, removeNotification, markAsRead, markAllAsRead, togglePin, clearAll } =
-    useNotifications();
+  const {
+    notifications,
+    unreadCount,
+    removeNotification,
+    markAsRead,
+    markAllAsRead,
+    togglePin,
+    clearAll,
+  } = useNotifications();
 
-  const pinnedNotifications = notifications.filter((n) => n.isPinned);
-  const unpinnedNotifications = notifications.filter((n) => !n.isPinned);
+  const pinnedNotifications = notifications.filter(n => n.isPinned);
+  const unpinnedNotifications = notifications.filter(n => !n.isPinned);
 
   return (
     <div className="relative">
       {/* Notification Bell Icon */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 hover:bg-black/5 rounded-lg transition-colors"
-        title="Notifications"
+        className="relative p-2 hover:bg-muted rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        aria-label={`Notifications, ${unreadCount === 0 ? "no" : unreadCount > 9 ? "9+" : unreadCount} unread`}
+        aria-expanded={isOpen}
       >
-        <Bell className="w-5 h-5" />
+        <Bell className="w-5 h-5 text-foreground" />
         {unreadCount > 0 && (
-          <span className="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-semibold">
+          <span className="absolute top-0 right-0 bg-accent text-accent-foreground text-xs rounded-full w-5 h-5 flex items-center justify-center font-semibold">
             {unreadCount > 9 ? "9+" : unreadCount}
+            <span className="sr-only">unread notifications</span>
           </span>
         )}
       </button>
 
       {/* Notification Panel */}
       {isOpen && (
-        <div className="absolute right-0 top-12 w-96 bg-white border border-border rounded-lg shadow-lg z-50 max-h-96 overflow-hidden flex flex-col">
+        <div className="absolute right-0 sm:right-auto sm:left-0 top-12 w-[calc(100vw-2rem)] sm:w-96 bg-card border border-border rounded-lg shadow-lg z-50 max-h-96 overflow-hidden flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border">
             <h2 className="font-semibold text-foreground">Notifications</h2>
@@ -41,7 +50,7 @@ export const NotificationCenter: React.FC = () => {
                     variant="ghost"
                     size="sm"
                     onClick={markAllAsRead}
-                    title="Mark all as read"
+                    aria-label="Mark all notifications as read"
                   >
                     Mark all read
                   </Button>
@@ -49,8 +58,8 @@ export const NotificationCenter: React.FC = () => {
                     variant="ghost"
                     size="sm"
                     onClick={clearAll}
-                    className="text-red-600 hover:text-red-700"
-                    title="Clear all"
+                    className="text-destructive hover:bg-destructive/10"
+                    aria-label="Clear all notifications"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -58,9 +67,10 @@ export const NotificationCenter: React.FC = () => {
               )}
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1 hover:bg-black/10 rounded transition-colors"
+                className="p-1 hover:bg-muted rounded transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                aria-label="Close notifications panel"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 text-foreground" />
               </button>
             </div>
           </div>
@@ -77,14 +87,14 @@ export const NotificationCenter: React.FC = () => {
                 {/* Pinned Notifications */}
                 {pinnedNotifications.length > 0 && (
                   <div>
-                    <div className="px-4 py-2 bg-gray-50 text-xs font-semibold text-muted-foreground">
+                    <div className="px-4 py-2 bg-muted/50 text-xs font-semibold text-muted-foreground">
                       Pinned
                     </div>
-                    {pinnedNotifications.map((notif) => (
+                    {pinnedNotifications.map(notif => (
                       <div
                         key={notif.id}
-                        className={`p-3 border-l-4 border-yellow-400 ${
-                          notif.isRead ? "bg-gray-50" : "bg-blue-50"
+                        className={`border-l-4 border-amber-500 ${
+                          notif.isRead ? "bg-card" : "bg-accent/5"
                         }`}
                       >
                         <NotificationToast
@@ -101,15 +111,17 @@ export const NotificationCenter: React.FC = () => {
                 {/* Unpinned Notifications */}
                 {unpinnedNotifications.length > 0 && (
                   <div>
-                    {pinnedNotifications.length > 0 && (
-                      <div className="px-4 py-2 bg-gray-50 text-xs font-semibold text-muted-foreground">
+                    {pinnedNotifications.length > 0 ? (
+                      <div className="px-4 py-2 bg-muted/50 text-xs font-semibold text-muted-foreground">
                         Recent
                       </div>
-                    )}
-                    {unpinnedNotifications.map((notif) => (
+                    ) : null}
+                    {unpinnedNotifications.map(notif => (
                       <div
                         key={notif.id}
-                        className={`p-3 ${notif.isRead ? "bg-gray-50" : "bg-blue-50"}`}
+                        className={`border-l-4 border-transparent ${
+                          notif.isRead ? "bg-card" : "bg-accent/5"
+                        }`}
                       >
                         <NotificationToast
                           notification={notif}
